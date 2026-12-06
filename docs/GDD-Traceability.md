@@ -204,3 +204,88 @@ Lesson 2 successfully implements and verifies room item collections, player inve
 All Lesson 3 automated tests passed. All required manual scenarios passed, including dark-room entry, safe retreat, fatal Grue encounters, command validation, item preservation, QUIT, and end-of-input handling.
 
 The Lesson 3 implementation satisfies its current acceptance contract. Broader GDD requirements remain PARTIAL where additional features, such as Lamps, doors, and other defeat conditions, are still deferred.
+
+
+---
+
+## Lesson 4: Interface-Based Command Dispatch
+
+### GDD Requirements
+
+| Requirement / Reference | Implementation / Artifact | Lesson Contribution |
+| :--- | :--- | :--- |
+| AGB-FR-006 | Centralized darkness hazard check in `Program.Main` and `ICommand` implementations. | Dispatch accepted commands through interface references and preserve the Grue interruption behavior. |
+| AGB-FR-008–011 | `TakeCommand`, `DropCommand`, and `InventoryCommand`. | Preserve existing item collection, inventory inspection, and item transfer behavior through command objects. |
+| AGB-FR-024 | Grue defeat handling in `Program.Main`. | Terminate the game when an unsafe accepted command is interrupted by the Grue. |
+| AGB-FR-025 | `QUIT` handling in `Program.Main`. | Preserve voluntary game termination, including while the player is in darkness. |
+| AGB-NFR-001–003 | `ICommand`, command lookup, and command-specific argument validation. | Use a consistent interface for command dispatch, syntax validation, and player feedback. |
+| AGB-NFR-006 | `ICommand.DescribeInterruptedAttempt` implementations. | Provide command-specific narration when the Grue interrupts an attempted action. |
+| AGB-NFR-005 | Existing C# application and xUnit test solution. | Preserve project buildability and verify the implementation through automated and manual testing. |
+
+### Lesson-Level Acceptance Contract
+
+- Gameplay commands are represented by classes implementing `ICommand`.
+- `Program.Main` stores the supported command objects in an `IReadOnlyList<ICommand>`.
+- `FindCommand` locates a command using its verb and returns an interface reference.
+- Command-specific argument validation occurs before the darkness hazard is evaluated.
+- Unknown commands and malformed commands are rejected without triggering the Grue.
+- The centralized hazard check interrupts accepted gameplay commands when the player is in an unlit dark room.
+- The only safe actions in darkness remain `QUIT` and movement through the remembered return direction.
+- Interrupted commands display their own narration through `DescribeInterruptedAttempt`.
+- Normal command execution does not occur after a fatal Grue interruption.
+- Existing movement, inventory, item transfer, and room behavior remain operational.
+
+### Verification and Validation Evidence
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| AGB-FR-006 | Centralized darkness check and `ICommand.DescribeInterruptedAttempt`. | `GrueCommandTests`; fatal movement, TAKE, and INVENTORY scenarios. | PARTIAL | Command interruption and safe retreat are implemented; Lamp-related exceptions remain deferred. |
+| AGB-FR-008–011 | `TakeCommand`, `DropCommand`, and `InventoryCommand`. | `CommandDispatchTests`, item identity tests, and manual item transfer scenario. | VERIFIED | Existing inventory and item transfer behavior is preserved. |
+| AGB-FR-024 | Grue defeat branch in `Program.Main`. | Fatal GO, TAKE, and INVENTORY automated and manual scenarios. | PARTIAL | Grue defeat is implemented; other defeat conditions remain outside this lesson. |
+| AGB-FR-025 | `QUIT` handling before command lookup and hazard evaluation. | Manual QUIT scenario in darkness and existing quit tests. | VERIFIED | Voluntary termination remains available in darkness. |
+| AGB-NFR-001–003 | `ICommand`, `FindCommand`, `HasValidArguments`, and command execution. | Automated command tests; malformed input, unknown verbs, and normal command scenarios. | VERIFIED | Supported commands use interface-based dispatch and provide appropriate feedback. |
+| AGB-NFR-006 | `DescribeInterruptedAttempt` in the five gameplay command classes. | `GrueCommandTests` narration assertions and manual fatal encounter scenarios. | VERIFIED | Each interrupted command provides its own narration; normal command effects are skipped. |
+| AGB-NFR-005 | Existing C# application and xUnit solution. | `dotnet build` and `dotnet test`. | VERIFIED | Build succeeded and all 39 automated tests passed. |
+
+### Automated Verification Results
+
+| Verification Command | Result |
+| :--- | :--- |
+| `dotnet build` | PASSED |
+| `dotnet test` | PASSED — 39 tests, 0 failed, 0 skipped |
+| Total Automated Tests | 39 |
+| Build Errors | 0 |
+| Test Failures | 0 |
+
+### Manual Verification Results
+
+| Scenario | Inputs and Steps | Expected Result and Evidence | Actual Result |
+| :--- | :--- | :--- | :--- |
+| Ordinary movement and item transfer | Fresh game: `GO EAST`, `TAKE OLD COIN`, `INVENTORY`, `DROP OLD COIN`, `LOOK`. | Movement and item transfers work normally; the original coin returns to Gallery. | PASSED |
+| Normal movement failure | In Entrance: `GO NORTH`, `GO UP`. | Missing exits and unsupported directions produce normal error messages; the player remains in Entrance. | PASSED |
+| Safe syntax rejection and retreat | `GO EAST`, `GO NORTH`, `LOOK EXTRA`, `FLY NORTH`, `GO SOUTH`, `QUIT`. | Malformed and unknown commands are rejected without triggering the Grue; SOUTH safely returns to Gallery. | PASSED |
+| Fatal unsupported movement | `GO EAST`, `GO NORTH`, `GO UP`. | The Grue interrupts the movement attempt with command-specific narration and defeats the player; normal direction validation does not execute. | PASSED |
+| Fatal TAKE attempt | `GO EAST`, `GO NORTH`, `TAKE BRASS TOKEN`. | The Grue interrupts TAKE; the normal item transfer does not occur. | PASSED |
+| Fatal INVENTORY attempt | `GO EAST`, `GO NORTH`, `INVENTORY`. | The Grue interrupts INVENTORY; the normal inventory display does not occur. | PASSED |
+| Quit in darkness | `GO EAST`, `GO NORTH`, `QUIT`. | The game displays `You leave the dungeon.` and exits without a Grue encounter. | PASSED |
+| Direct dark-room display | Temporarily call `Program.ShowRoom(archive)` after room construction and item placement. | Only the darkness warning appears; the Archive description and Brass Token remain hidden. | PASSED |
+| Interrupted TAKE state preservation | Set breakpoints on the interrupted-attempt narration and the hazard branch's `break`; execute `GO EAST`, `GO NORTH`, `TAKE BRASS TOKEN`. | At both breakpoints, the player remains in Archive, the original Brass Token remains in `archive.Items`, and `player.Inventory.Count` remains zero. | PASSED |
+
+### Acceptance Summary
+
+Lesson 4 successfully implements interface-based command dispatch while preserving the existing gameplay and Grue hazard behavior.
+
+- The project builds successfully.
+- All 39 automated tests pass.
+- All manual verification scenarios pass.
+- Gameplay commands are located and executed through `ICommand` references.
+- Command-specific syntax validation occurs before hazard evaluation.
+- Unknown and malformed commands do not trigger the Grue.
+- Interrupted commands display their own narration and skip normal effects.
+- Safe retreat and `QUIT` remain available in darkness.
+- Existing movement, inventory, and item identity behavior remain operational.
+- Debugger inspection confirms that fatal interruption does not transfer the original Brass Token.
+
+**Overall Lesson 4 Status: VERIFIED**
+
+The Lesson 4 implementation satisfies its current acceptance contract. Broader GDD requirements remain PARTIAL where additional features, such as Lamps, doors, and other defeat conditions, have not yet been implemented.
