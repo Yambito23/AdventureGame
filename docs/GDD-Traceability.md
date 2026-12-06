@@ -155,3 +155,52 @@ Lesson 2 successfully implements and verifies room item collections, player inve
 - Previously implemented room movement functionality remains operational.
 - Item collection, inventory, and drop functionality have been implemented and tested.
 - Requirements marked PARTIAL remain subject to future lesson implementation.
+
+## Lesson 3: Darkness and Grue
+
+### GDD Requirements
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| AGB-FR-005 | `Room.IsLit` and guarded `Program.ShowRoom` | Dark entry and direct helper inspection | PARTIAL | Visibility without a Lamp is implemented; active illumination is deferred. |
+| AGB-FR-006 | `Player.ReturnDirection` and Grue hazard phase in `Program.Main` | `GrueCommandTests`, manual retreat and wrong-way GO scenarios | PARTIAL | No-Lamp hazard behavior is implemented; Lamp exceptions and light-loss cases remain. |
+| AGB-FR-003–004 | Existing `Player.TryMove` with return-direction tracking | Movement tests, lit-room failure and dark-room retreat scenarios | PARTIAL | Current room graph works; doors and blocked passages remain later requirements. |
+| AGB-FR-024 | Grue defeat terminates the command loop | `GrueCommandTests` fatal movement and TAKE paths; manual fatal encounter scenarios | PARTIAL | Grue defeat is implemented; other causes of defeat are not introduced here. |
+| AGB-FR-002 | Lit-room `ShowRoom` and guarded dark-room displays | Dark Archive entry, LOOK in Gallery, and manual retreat scenario | PARTIAL | Full visibility behavior will include active light sources. |
+| AGB-NFR-006 | `DescribeGrueEncounter` with command-sensitive narration | GO, DROP, INVENTORY, TAKE, and LOOK encounter scenarios | VERIFIED | Encounter narration was implemented and manually verified. |
+
+### Lesson-Level Acceptance Contract
+
+- Rooms preserve their ordinary lighting state through construction.
+- Entrance and Gallery are lit by default; Archive is normally dark.
+- Unlit rooms do not reveal their descriptions, exits, or item contents.
+- Items remain in their original rooms when hidden by darkness.
+- Successful movement records the reciprocal return direction.
+- Failed movement does not change the player's location or remembered return direction.
+- Command syntax is validated before the Grue hazard is evaluated.
+- The Grue evaluates well-formed attempted actions before normal domain operations.
+- Only QUIT and movement through the remembered return direction are safe in darkness.
+- Fatal Grue encounters terminate the command loop.
+- Normal command behavior remains available in lit rooms.
+
+### Verification and Validation Evidence
+
+| Verification | Evidence | Result |
+| :--- | :--- | :--- |
+| Automated build | `dotnet build` | PASSED |
+| Automated tests | `dotnet test` | PASSED — all automated tests succeeded |
+| Dark entry and safe retreat | Enter Archive, return to Gallery, use LOOK | PASSED |
+| Wrong or unsupported direction | Attempt GO WEST and GO UP in Archive | PASSED |
+| Missing or uncarried item | Attempt TAKE MICROPHONE and DROP MICROPHONE in Archive | PASSED |
+| LOOK and INVENTORY | Attempt both commands in Archive | PASSED |
+| Safe input rejection | Try FLY NORTH, GO, and LOOK EXTRA, then GO SOUTH | PASSED |
+| Quit and end-of-input | Test QUIT and EOF in Archive | PASSED |
+| Item reference preservation | Inspect `archive.Items` and `player.Inventory` before fatal termination | PASSED |
+
+### Acceptance Summary
+
+**Overall Lesson 3 Status: VERIFIED**
+
+All Lesson 3 automated tests passed. All required manual scenarios passed, including dark-room entry, safe retreat, fatal Grue encounters, command validation, item preservation, QUIT, and end-of-input handling.
+
+The Lesson 3 implementation satisfies its current acceptance contract. Broader GDD requirements remain PARTIAL where additional features, such as Lamps, doors, and other defeat conditions, are still deferred.
