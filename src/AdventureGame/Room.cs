@@ -145,6 +145,11 @@ public class Room
         return null;
     }
 
+    public bool RemoveGoblin(Goblin goblin)
+    {
+        return _goblins.Remove(goblin);
+    }
+
     public Goblin? FindGuard(string direction)
     {
         foreach (Goblin goblin in _goblins)

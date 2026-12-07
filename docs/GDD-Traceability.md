@@ -528,3 +528,141 @@ All listed manual scenarios PASSED, including:
 ### Overall Lesson 8 Status
 
 **VERIFIED — All automated and manual tests passed.**
+
+---
+
+## Lesson 9: Specialized Item Use
+
+### GDD Requirements
+
+| GDD Reference | Required Behavior / Constraint | Lesson Contribution |
+| :--- | :--- | :--- |
+| AGB-FR-012 | The player can use carried Items through a common interaction mechanism. | Add virtual `Item.TryUse` and delegate USE operations through the selected carried Item. |
+| AGB-FR-013 | Items provide their own specialized behavior when used. | Override `TryUse` in `Lamp`, `Potion`, and `Weapon` to provide item-specific behavior. |
+| AGB-FR-020 | Defeating a Goblin removes its guarded passage restriction. | Allow `Weapon.TryUse` to defeat a Goblin in the current Room and remove it from that Room. |
+| AGB-FR-006–007 | Preserve darkness, illumination, and Lamp behavior. | Retain the safe Lamp reactivation exception and ensure the Grue interrupts unsafe well-formed USE attempts before normal item lookup. |
+| AGB-FR-009–011 | Preserve item collection, inventory, and item transfer behavior. | Use the existing Player inventory and Room item collections to locate, consume, and retain the original Item objects. |
+| AGB-RULE-001–002 | Item placement and transfers preserve object identity. | Consume the actual Potion instance on successful healing and retain the Weapon after use. |
+| AGB-RULE-003–005 | World state and specialized item behavior persist consistently. | Preserve Player health, Goblin removal, Lamp state, and inventory changes across subsequent commands. |
+| AGB-NFR-002–004 | Provide clear feedback and handle valid, invalid, and interrupted commands. | Validate targeted USE syntax and provide item-specific success, rejection, and interruption messages. |
+| AGB-NFR-005 | Maintain a buildable application and verifiable test suite. | Verify the cumulative project with `dotnet build`, `dotnet test`, and manual gameplay scenarios. |
+
+### Lesson-Level Acceptance Contract
+
+- `Item` provides a virtual `TryUse` method that derived Item classes can override.
+- `UseCommand` selects an Item from the Player's inventory and delegates the operation to that Item's implementation.
+- USE supports an optional target using the syntax `USE <object> [ON <target>]`.
+- The parser supports multiword Item and target names and rejects malformed syntax, including missing names and repeated `ON` separators.
+- `Lamp` retains its existing toggle behavior and rejects targeted use.
+- `Potion` can heal a Wounded Player and is consumed only when recovery succeeds.
+- Using a Potion while Healthy does not consume it.
+- `Weapon` can defeat a matching Goblin in the Player's current Room.
+- Defeating a Goblin removes that Goblin from the Room, allowing the previously guarded passage to become traversable.
+- Weapon use does not consume the Weapon or change Player health.
+- A missing or unavailable Goblin target does not consume the Weapon.
+- The Grue check remains ahead of ordinary USE execution for unsafe, well-formed attempts in darkness.
+- Malformed USE syntax is rejected before the Grue hazard is evaluated.
+- Safe Lamp reactivation remains possible in darkness.
+- Existing movement, inventory, Door, Lever, Lamp, and Goblin behavior remains operational.
+
+### Implementation and Project Files
+
+| File | Lesson 9 Contribution |
+| :--- | :--- |
+| `src/AdventureGame/Item.cs` | Adds virtual `TryUse(Player player, string? target, out string message)` as the base implementation for Item use. |
+| `src/AdventureGame/Lamp.cs` | Overrides `TryUse` while preserving the existing Lamp toggle behavior. |
+| `src/AdventureGame/UseCommand.cs` | Parses targeted USE syntax, selects the carried Item, and delegates to its `TryUse` implementation. |
+| `src/AdventureGame/Player.cs` | Adds `Carries` and `TryRecoverWithPotion` for inventory identity checks and Potion recovery. |
+| `src/AdventureGame/Potion.cs` | Adds specialized Potion use, including target rejection and Player recovery. |
+| `src/AdventureGame/Room.cs` | Adds `RemoveGoblin` to remove a defeated Goblin from its Room. |
+| `src/AdventureGame/Weapon.cs` | Adds specialized Weapon use to find and defeat a Goblin in the current Room. |
+| `src/AdventureGame/Program.cs` | Places the Weapon in Storage and Potion in Workshop, updates the game title, and preserves safe Lamp reactivation and Grue precedence. |
+| `tests/AdventureGame.Tests/GrueCommandTests.cs` | Extends the existing console integration tests with four specialized Item-use tests. |
+
+### Manual Verification Results
+
+Run the fatal encounter scenarios in a fresh game session. To reach Storage, retrieve the Iron Key using the Lamp, open the Iron Door, and enter Storage:
+
+```text
+GO EAST
+TAKE LAMP
+USE LAMP
+GO NORTH
+TAKE IRON KEY
+GO SOUTH
+OPEN IRON DOOR
+GO EAST
+```
+
+To reach Workshop, collect the Weapon, activate the Lever, and enter Workshop:
+
+```text
+TAKE WEAPON
+INTERACT LEVER
+GO NORTH
+```
+
+| Scenario | Prerequisites, inputs, and steps | Expected result and evidence | Actual Result |
+| :--- | :--- | :--- | :--- |
+| Wound, heal, defeat | Reach Workshop, `GO EAST`, `GO EAST`, `TAKE POTION`, `USE POTION`, `USE WEAPON ON GOBLIN`, `GO EAST`. | The first attempted EAST move wounds without relocating; Potion restores Healthy and is consumed; Weapon defeats Goblin; EAST then enters Inner Hall. | PASSED |
+| Healthy Potion | Fresh game; reach Workshop without attempting EAST, `TAKE POTION`, `USE POTION`, `INVENTORY`. | Recovery is unnecessary; Potion remains listed in inventory and Player remains Healthy. | PASSED |
+| Weapon without target | Reach Storage, `TAKE WEAPON`, `USE WEAPON ON GOBLIN`, `INVENTORY`. | No Goblin is present; nothing happens; Weapon remains carried. | PASSED |
+| Repeat Weapon use | Reach Workshop with Weapon, `USE WEAPON ON GOBLIN` twice, then `LOOK`. | First use defeats Goblin; second reports no effect; room display no longer lists the Goblin. | PASSED |
+| Ordinary and missing Items | In lit Gallery, `TAKE OLD COIN`, `USE OLD COIN`, `USE MICROPHONE`. | Old Coin reports unsupported use; missing Microphone reports that it is not carried. | PASSED |
+| Lamp and Grue regression | In fresh runs, activate Lamp before Archive and toggle it off/on there; separately enter Archive without light and attempt `USE POTION`. | Carried off Lamp can safely restore light; unsupported or unavailable well-formed USE in darkness triggers the Grue before lookup. | PASSED |
+| Door, Lever, and movement regression | Travel through the Iron Door and Lever passage, then through Workshop EAST after Weapon use. | Original Door/key/Lever behavior persists; previously guarded exit becomes traversable without changes to movement code. | PASSED |
+
+### Object Identity and State Inspection
+
+- In `Player.TryRecoverWithPotion`, inspect the specific `potion` reference before and after removal from inventory. Successful recovery removes that Potion instance and changes Player health to Healthy.
+- In `Weapon.TryUse`, inspect the selected Goblin and `player.CurrentRoom.Goblins` before and after removal. The matching Goblin is removed from the current Room.
+- In `UseCommand.Execute`, inspect the static type of `selectedItem` and the concrete Item object supplying the virtual `TryUse` implementation.
+- Verify that using a Weapon does not remove it from Player inventory.
+- Verify that an unsuccessful Potion recovery does not remove the Potion.
+- Verify that a defeated Goblin remains absent from the Room and no longer blocks the guarded passage.
+
+### GDD Traceability Matrix Update with Evidence
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| AGB-FR-012 | `Item.TryUse`, `UseCommand.Execute`, Player inventory selection | Targeted and untargeted USE scenarios; automated tests. | VERIFIED | A well-formed USE delegates to the selected carried Item through virtual dispatch. |
+| AGB-FR-013 | `Lamp.TryUse`, `Potion.TryUse`, `Weapon.TryUse`, `Player.TryRecoverWithPotion` | Lamp, healthy/wounded Potion, and Weapon scenarios; manual and automated tests. | VERIFIED | Each specialized Item supplies its own behavior. Healing consumes Potion only on success. |
+| AGB-FR-020 | `Weapon.TryUse`, `Room.RemoveGoblin`, existing `FindGuard`, `Player.TryMove` | Goblin defeat, unavailable target, repeat-use, and post-defeat movement scenarios. | VERIFIED | Removing the Goblin makes the previously guarded exit traversable. |
+| AGB-FR-006–007 | Existing Grue check, Lamp reactivation exception, `Lamp.TryUse` | Dark unsafe USE, malformed USE, and Lamp toggle regression scenarios. | VERIFIED | Grue evaluation remains before normal USE execution; safe Lamp reactivation remains available. |
+| AGB-FR-009–011; AGB-RULE-001–002 | Room item placement, Player inventory, `Player.TryRecoverWithPotion`, Weapon retention | Potion consumption, healthy Potion retention, and Weapon inventory scenarios. | VERIFIED | The consumed Potion leaves inventory; unsuccessful use and Weapon use preserve their respective Item references. |
+| AGB-RULE-003–005 | Player health transitions, Goblin removal, base `Item.TryUse`, specialized overrides | Healing, Goblin defeat, repeat-use, and persistent state scenarios. | VERIFIED | Different Items respond differently to USE, and successful world-state changes persist. |
+| AGB-NFR-002–004 | USE feedback, `UseCommand.TryParseArguments`, automated and manual scenarios | Normal, rejected, malformed, and interrupted USE outcomes. | VERIFIED | Target syntax and Item-specific feedback are verified; Grue interruption takes precedence over normal effects. |
+| AGB-NFR-005 | Cumulative source files and xUnit test project | `dotnet build` succeeded; `dotnet test` passed all 87 tests. | VERIFIED | The cumulative Lesson 9 project builds and passes its automated test suite. |
+
+### Automated Verification Results
+
+| Verification Command | Result |
+| :--- | :--- |
+| `dotnet build` | PASSED |
+| `dotnet test` | PASSED — 87 tests, 0 failed, 0 skipped |
+| Total Automated Tests | 87 |
+| Build Errors | 0 |
+| Test Failures | 0 |
+| Skipped Tests | 0 |
+
+### Acceptance Summary
+
+Lesson 9 successfully implements and verifies specialized Item use through virtual dispatch.
+
+- The project builds successfully.
+- All 87 automated tests pass.
+- All manual Lesson 9 scenarios pass.
+- Item use is delegated through the base `Item.TryUse` method and specialized overrides.
+- Targeted USE syntax supports multiword Item and target names.
+- Potion restores a Wounded Player and is consumed only after successful recovery.
+- A Healthy Player retains an unused Potion.
+- Weapon defeats a Goblin in the current Room and removes it from the Room's Goblin collection.
+- Weapon remains in Player inventory after use.
+- The previously guarded Workshop exit becomes traversable after Goblin removal.
+- Malformed USE commands are rejected before Grue evaluation.
+- Unsafe, well-formed USE attempts in darkness are intercepted by the Grue before ordinary Item lookup or effects.
+- Safe Lamp reactivation, Door, Lever, movement, and inventory behavior remain operational.
+
+**Overall Lesson 9 Status: VERIFIED**
+
+All 87 automated tests passed, the build succeeded, and all listed manual scenarios passed.

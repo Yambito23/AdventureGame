@@ -1,5 +1,4 @@
-﻿
-using static AdventureGame.ICommand;
+﻿using static AdventureGame.ICommand;
 using static AdventureGame.Room;
 using System.Collections.Generic;
 
@@ -29,6 +28,9 @@ public class Program
 
         Lamp lamp = new Lamp("Lamp", "A sturdy oil lamp with a metal switch.");
 
+        Weapon weapon = new Weapon("Weapon", "A balanced sword suited to fighting a Goblin.");
+        Potion potion = new Potion("Potion", "A small vial of restorative medicine.");
+
         Door ironDoor = new Door("Iron Door", ironKey);
 
         gallery.PlaceItem(oldCoin);
@@ -36,6 +38,8 @@ public class Program
         gallery.PlaceItem(lamp);
         archive.PlaceItem(brassToken);
         archive.PlaceItem(ironKey);
+        storage.PlaceItem(weapon);
+        workshop.PlaceItem(potion);
 
         gallery.AttachDoor(EAST, ironDoor);
 
@@ -61,9 +65,9 @@ public class Program
             new InteractCommand()
         };
 
-        Console.WriteLine("Adventure Game — The Goblin Encounter");
+        Console.WriteLine("Adventure Game — Specialized Item Use");
         Console.WriteLine($"Commands: {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
-            $"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
+            $"{DROP} <item name>, USE <object> [ON <target>], {OPEN} <object name>, " +
             $"{INTERACT} <object name>, {INVENTORY}, {QUIT}.");
 
         Program.ShowRoom(player);
@@ -76,7 +80,7 @@ public class Program
             if (normalized.Length == 0)
             {
                 Console.WriteLine($"Enter {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
-                    $"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
+                    $"{DROP} <item name>, USE <object> [ON <target>], {OPEN} <object name>, " +
                     $"{INTERACT} <object name>, {INVENTORY}, or {QUIT}.");
                 continue;
             }
@@ -102,7 +106,7 @@ public class Program
             if (selected is null)
             {
                 Console.WriteLine($"Unknown command. Use {GO} <direction>, {LOOK}, {TAKE} <item name>, " +
-                    $"{DROP} <item name>, {USE} <item name>, {OPEN} <object name>, " +
+                    $"{DROP} <item name>, USE <object> [ON <target>], {OPEN} <object name>, " +
                     $"{INTERACT} <object name>, {INVENTORY}, or {QUIT}.");
                 continue;
             }
@@ -119,7 +123,9 @@ public class Program
             {
                 bool safeRetreat = verb == GO && target == player.ReturnDirection;
                 bool safeLampReactivation = verb == USE &&
-                    player.FindItem(target) is Lamp p_lamp &&
+                    UseCommand.TryParseArguments(target, out string itemName, out string? targetName) &&
+                    targetName is null &&
+                    player.FindItem(itemName) is Lamp p_lamp &&
                     !p_lamp.IsOn;
 
                 if (!safeRetreat && !safeLampReactivation)
