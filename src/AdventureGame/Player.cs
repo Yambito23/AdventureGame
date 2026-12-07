@@ -1,3 +1,4 @@
+
 using static AdventureGame.Room;
 
 namespace AdventureGame;
@@ -38,9 +39,24 @@ public class Player
             return false;
         }
 
-        ReturnDirection = Room.GetReciprocalDirection(direction);
-        CurrentRoom = destination;
+        Door? door = CurrentRoom.GetDoor(direction);
 
+        if (door is not null && !door.IsOpen)
+        {
+            message = $"The {door.Name} is closed. You cannot pass.";
+            return false;
+        }
+
+        ReturnDirection = direction switch
+        {
+            NORTH => SOUTH,
+            SOUTH => NORTH,
+            EAST => WEST,
+            WEST => EAST,
+            _ => throw new InvalidOperationException("Unsupported movement direction.")
+        };
+
+        CurrentRoom = destination;
         message = $"You move {direction} to {CurrentRoom.Name}.";
         return true;
     }

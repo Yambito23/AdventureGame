@@ -354,3 +354,74 @@ Lesson 5 successfully implements and verifies inheritance-based Lamp behavior an
 **Overall Lesson 5 Status: VERIFIED**
 
 Requirements marked PARTIAL remain subject to implementation in future lessons.
+
+---
+
+## Lesson 6: Doors and Keys
+
+### Manual Verification Results
+
+| Scenario | Prerequisites, inputs, and steps | Expected result and evidence | Actual result |
+| :--- | :--- | :--- | :--- |
+| Blocked passage without Key | Fresh start: `GO EAST`, `GO EAST`, `OPEN IRON DOOR`. | The second movement fails and retains Gallery; OPEN reports that the Iron Door is locked; Door state remains unchanged. | PASSED |
+| Obtain Key and open Door | Fresh start: `GO EAST`, `TAKE LAMP`, `USE LAMP`, `GO NORTH`, `TAKE IRON KEY`, `GO SOUTH`, `OPEN IRON DOOR`, `INVENTORY`. | Key is collected from Archive; Door unlocks and opens; inventory still contains the Iron Key. | PASSED |
+| Reciprocal traversal | Continue the successful unlocking sequence with `GO EAST`, `LOOK`, `GO WEST`, `OPEN IRON DOOR`. | Storage can be entered and left; the same Door remains open; repeated OPEN reports that it is already open. | PASSED |
+| Missing and malformed OPEN | Fresh start in Gallery: `OPEN MICROPHONE`, `OPEN`. | The first command reports that the target is unavailable; the second reports the required object-name syntax; neither changes Door state. | PASSED |
+| Grue precedence | Fresh start: `GO EAST`, `GO NORTH`, `OPEN IRON DOOR`. | A well-formed OPEN causes Grue defeat before Door lookup; no normal missing-Door or locked-Door message appears. | PASSED |
+| Safe syntax and retreat | Fresh start: `GO EAST`, `GO NORTH`, `OPEN`, `GO SOUTH`, `QUIT`. | OPEN is rejected safely; SOUTH retreats; QUIT ends normally. | PASSED |
+| Darkness and item regression | Fresh start: `GO EAST`, `TAKE LAMP`, `USE LAMP`, `GO NORTH`, `LOOK`, `TAKE BRASS TOKEN`, `GO SOUTH`, `INVENTORY`. | Active carried Lamp exposes Archive and its items; Brass Token is transferred; inherited commands continue working. | PASSED |
+| Illumination regression | Direct test/debugger call: `Program.ShowRoom(new Player(archive))`. | Archive and its Iron Key remain hidden without an active Lamp. | PASSED |
+
+### Door State and Object Identity Inspection
+
+- Inspected `Door.TryOpen` after the Key check and verified `_requiredKey`, `player.Inventory`, `IsLocked`, and `IsOpen`.
+- Inspected the closed-Door return in `Player.TryMove` and verified that `CurrentRoom` and `ReturnDirection` remain unchanged.
+- Inspected the Door references after successful opening and confirmed that both connected Rooms refer to the same Door object.
+- Verified that the Iron Key remains in the player's inventory after unlocking the Door.
+- Verified that the Door remains open after reciprocal traversal and repeated OPEN commands.
+
+### GDD Traceability Matrix Update with Evidence
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| AGB-FR-001–004 | Storage connection, Door association, `Player.TryMove` | Automated tests and manual blocked/allowed movement and reciprocal traversal scenarios. | VERIFIED | Room graph remains reciprocal; movement is blocked while the Door is closed and permitted after opening. |
+| AGB-FR-014 | `Door.IsLocked`, `Door.IsOpen`, guarded `TryOpen` | Locked-Door tests and manual locked-door attempt. | PARTIAL | Locked Door implemented and verified; the required treasure chest is not yet present. |
+| AGB-FR-015 | Compatible Item reference, `Door.TryOpen`, `OpenCommand` | Exact-Key, Key-preservation, and unlocking tests; successful manual unlocking. | PARTIAL | Door supports inventory checking and unlocking; the final treasure chest is not yet implemented. |
+| AGB-FR-016 | Unlocked and repeated Door opening | Unlocked-Door and repeated-OPEN assertions; reciprocal traversal scenario. | PARTIAL | Door opening and repeated OPEN are verified; other openable objects are not yet implemented. |
+| AGB-FR-005–007 | Existing `HasLight`, Lamp, and command-start hazard | Archive visibility, illumination regression, and OPEN-in-darkness scenarios. | VERIFIED | Inherited illumination and Grue behavior are preserved. |
+| AGB-RULE-001–003 | Existing item transfers, shared Door instance, guarded state | Identity and state-persistence tests; manual Key and Door scenarios. | VERIFIED | Key remains carried, and Door state persists without duplicated Door objects. |
+| AGB-RULE-004 | `OpenCommand` target lookup and Door failures | Missing-target, locked-Door, and Grue-precedence tests and manual scenarios. | PARTIAL | OPEN handles unsupported targets and Door failures; additional final-game capabilities remain. |
+| AGB-NFR-002–003, AGB-NFR-006 | OPEN feedback, grammar, and interrupted-attempt narration | Automated command and Grue tests; malformed OPEN and Grue-precedence scenarios. | VERIFIED | OPEN syntax, feedback, and interruption behavior passed verification. |
+| AGB-NFR-005 | Existing source and test projects | `dotnet build` and `dotnet test`. | VERIFIED | Build succeeded and all 57 automated tests passed. |
+
+### Automated Verification Results
+
+| Verification Command | Result |
+| :--- | :--- |
+| `dotnet build` | PASSED |
+| `dotnet test` | PASSED — 57 tests, 0 failed, 0 skipped |
+| Total Automated Tests | 57 |
+| Build Errors | 0 |
+| Test Failures | 0 |
+
+### Acceptance Summary
+
+Lesson 6 successfully implements and verifies the Doors and Keys functionality.
+
+- The project builds successfully.
+- All 57 automated tests pass.
+- All manual verification scenarios pass.
+- Storage is connected to Gallery through a reciprocal passage.
+- A closed Door prevents movement through its passage.
+- The Iron Door requires the correct Iron Key to unlock.
+- The original Iron Key remains in the player's inventory after unlocking.
+- Both connected Rooms reference the same Door instance.
+- The Door remains open after reciprocal traversal.
+- Repeated OPEN commands correctly report that the Door is already open.
+- Malformed OPEN commands are rejected before the Grue hazard is evaluated.
+- Well-formed OPEN attempts in darkness are intercepted by the Grue before normal Door lookup.
+- Existing lighting, inventory, movement, and Grue behavior remain operational.
+
+**Overall Lesson 6 Status: VERIFIED**
+
+Requirements marked PARTIAL remain subject to implementation in future lessons, including the treasure chest and other openable objects.
