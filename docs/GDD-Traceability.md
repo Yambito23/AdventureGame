@@ -462,3 +462,69 @@ In a debugger, inspect `storage.Levers`, `storage.North`, `workshop.South`, `lev
 | AGB-NFR-005 | Existing source project, tests, and run instructions | `dotnet build` succeeded; `dotnet test` passed all 65 tests; manual application scenarios passed. | PARTIAL | Final-repository delivery is a course-end requirement. |
 
 **Lesson 7 verification summary:** All manual scenarios passed. The automated test suite passed 65/65 tests with no failures or skips, and the build succeeded.
+
+## Lesson 8: Goblins
+
+## Manual
+
+Run each fatal scenario in a **fresh** game session. To reach Workshop, first retrieve Iron Key using the Lamp, open Iron Door, enter Storage, and activate Lever:
+
+```text
+GO EAST
+TAKE LAMP
+USE LAMP
+GO NORTH
+TAKE IRON KEY
+GO SOUTH
+OPEN IRON DOOR
+GO EAST
+INTERACT LEVER
+GO NORTH
+```
+
+| Scenario | Prerequisites, inputs, and steps | Expected result and evidence |
+| :--- | :--- | :--- |
+| First encounter | Follow the Workshop path; `LOOK`, then `GO EAST` once. | Goblin appears in visible Workshop; GO fails, Player becomes Wounded, remains in Workshop, and ReturnDirection stays SOUTH. |
+| Public encounter placement | In a domain test, construct Workshop, its EAST neighbor, Goblin, and Player; call `TryBlockPassage` before and after placing the Goblin. | The unplaced Goblin cannot attack; after placement the same Goblin wounds a Healthy Player on EAST. |
+| Hidden Goblin display | In a domain test, place a Goblin in a normally dark Room with an EAST exit; inspect `Program.ShowRoom(new Player(darkRoom))` without a Lamp. | The Player-based view conceals the creature and Room contents while the Goblin remains registered. |
+| Terminal encounter | Fresh run; reach Workshop; `GO EAST` twice, then attempt `QUIT`. | First attempt wounds; second prints Goblin defeat; input after fatal defeat is not processed. |
+| Wounded retreat | Fresh run; reach Workshop; `GO EAST`, `GO SOUTH`, `LOOK`, `QUIT`. | Wounded player enters Storage; room and return direction update normally; session remains active. |
+| Other commands | Fresh run; reach Workshop; `LOOK`, `INVENTORY`, `GO SOUTH`. | Neither LOOK nor INVENTORY causes a Goblin attack; SOUTH succeeds. |
+| Darkness and previous features | Fresh run; enter Archive without a Lamp and attempt a well-formed unsafe GO; separately test safe retreat and normal Door/Lever operation. | Grue still acts at command start; previous Lamp, Door, Lever, item-transfer, and QUIT behavior remains as established. |
+
+Inspect `CurrentRoom`, `ReturnDirection`, `Health`, and `IsDefeated` in `Player.TryMove` around the Goblin check. During blocked attempts the first two remain unchanged; during successful SOUTH retreat, `ReturnDirection` becomes NORTH. Inspect `Goblin.TryBlockPassage` when testing an unplaced creature to confirm registration prevents an attack.
+
+## GDD traceability matrix update with evidence
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| AGB-FR-018 | `Room.Goblins`, `PlaceGoblin`, Workshop Goblin | Placement, unplaced direct-call, and visibility tests; manual creature visibility and placement checks. | PARTIAL | Current slice stores Goblins; broader creature variety remains. |
+| AGB-FR-019 | `Goblin.GuardedDirection`, `FindGuard` | Registered, unplaced, remote, and unguarded cases; guarded movement tests. | PARTIAL | Grue remains distinct; Goblin removal follows with Weapon. |
+| AGB-FR-020 | `Player.ReceiveGoblinAttack`, `Goblin.TryBlockPassage` | First and repeated `GO EAST`, state assertions, wounded retreat, and terminal encounter tests. | IMPLEMENTED—VERIFIED | Wounding and defeat implemented; defeated-Goblin passage behavior is deferred. |
+| AGB-FR-003–004 | Door-aware, Goblin-aware `Player.TryMove` | Blocked location and direction; post-retreat NORTH assertions; successful retreat manual test. | IMPLEMENTED—VERIFIED | Current lesson's movement slice only. |
+| AGB-FR-024 | `Player.IsDefeated`, Program post-command termination | Fatal Goblin console test and inherited Grue tests; manual confirmation that input after defeat is not processed. | IMPLEMENTED—VERIFIED | Fatal Goblin path and existing Grue path end play. |
+| AGB-FR-005–006; AGB-NFR-006 | Guarded room display; existing command-start Grue logic | Player-based dark-room display, creature visibility, and Grue regression tests. | IMPLEMENTED—VERIFIED | Creature details remain concealed without illumination. |
+| AGB-RULE-003; AGB-NFR-002–003 | Player condition and clear encounter messages | Wounded retreat, malformed-command regressions, and encounter message checks. | PARTIAL | Persistent Player condition is added; full-game rules remain in progress. |
+| AGB-NFR-005 | Existing source project, test project, and run instructions | `dotnet build` PASSED; `dotnet test` PASSED — 76 tests, 0 failed, 0 skipped. Manual scenarios PASSED. | PARTIAL | Final repository delivery remains a later course requirement. |
+
+### Automated Verification
+
+- `dotnet build` — **PASSED**
+- `dotnet test` — **PASSED**
+- Total tests: **76**
+- Failed: **0**
+- Skipped: **0**
+
+### Manual Verification
+
+All listed manual scenarios PASSED, including:
+- Goblin placement and visibility.
+- First attack and Wounded state.
+- Second attack and terminal defeat.
+- Safe retreat after being wounded.
+- LOOK and INVENTORY without triggering an attack.
+- Darkness, Grue, Lamp, Door, Lever, and previous gameplay regression checks.
+
+### Overall Lesson 8 Status
+
+**VERIFIED — All automated and manual tests passed.**
