@@ -357,7 +357,7 @@ Requirements marked PARTIAL remain subject to implementation in future lessons.
 
 ---
 
-## Lesson 6: Doors and Keys
+
 
 ### Manual Verification Results
 
@@ -425,3 +425,40 @@ Lesson 6 successfully implements and verifies the Doors and Keys functionality.
 **Overall Lesson 6 Status: VERIFIED**
 
 Requirements marked PARTIAL remain subject to implementation in future lessons, including the treasure chest and other openable objects.
+
+## Lesson 7: Levers and World State
+
+## Manual
+
+Run each scenario from a fresh start unless it explicitly continues the preceding sequence. Use the established path to Storage when necessary: `GO EAST`, `TAKE LAMP`, `USE LAMP`, `GO NORTH`, `TAKE IRON KEY`, `GO SOUTH`, `OPEN IRON DOOR`, `GO EAST`.
+
+| Scenario | Prerequisites, inputs, and steps | Verified result and evidence |
+| :--- | :--- | :--- |
+| Passage initially unavailable | Reach Storage; enter `LOOK`, `GO NORTH`. | Storage NORTH reads `(none)`; normal GO failure leaves the Player in Storage. **PASSED** |
+| Activate and traverse | In Storage, enter `INTERACT LEVER`, `LOOK`, `GO NORTH`, `LOOK`, `GO SOUTH`. | Lever activation announces the passage; Storage NORTH names Workshop; movement succeeds in both directions. **PASSED** |
+| Repeat without additional effect | After returning to Storage, enter `INTERACT LEVER`, `LOOK`. | Already-activated feedback; reciprocal links and activated status persist. **PASSED** |
+| Unsupported local target | In lit Gallery, enter `INTERACT IRON DOOR`; then in lit Storage enter `INTERACT MICROPHONE`. | Each gives normal unsupported-interaction feedback; neither affects Door or passage state. **PASSED** |
+| Noncollectible Lever | In lit Storage, enter `TAKE LEVER`, `INVENTORY`. | TAKE reports that no such collectible item is present; Lever does not appear in inventory. **PASSED** |
+| Syntax and safe retreat | Fresh start: `GO EAST`, `GO NORTH`, `INTERACT`, `GO SOUTH`, `QUIT`. | Missing argument is safely rejected; actual retreat succeeds; no Grue defeat. **PASSED** |
+| Grue precedence | Fresh start: `GO EAST`, `GO NORTH`, `INTERACT LEVER`. | Grue defeat interrupts before local-object lookup or interaction. **PASSED** |
+| Door and Key after Lever activation | After activating the Lever and returning to Storage, enter `GO WEST`, `INVENTORY`, `GO EAST`. | GO WEST reaches Gallery; INVENTORY lists Iron Key; GO EAST returns to Storage through the still-open Iron Door without another OPEN. **PASSED** |
+
+In a debugger, inspect `storage.Levers`, `storage.North`, `workshop.South`, `lever.IsActivated`, `player.CurrentRoom`, and `player.ReturnDirection` before and after interaction. Placement registers the Lever without changing the exits; activation changes two Room references, not Player location or inventory. GO then changes Player location in the established way.
+
+**Manual verification:** All Lesson 7 manual scenarios passed.
+
+**Automated verification:** `dotnet test` — 65 passed, 0 failed, 0 skipped. Build succeeded.
+
+## GDD traceability matrix update with evidence
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| AGB-FR-017 | Lever, `Room.PlaceLever`, `InteractCommand` | Automated tests and console activation/repetition scenarios passed. | IMPLEMENTED—VERIFIED | The Lever slice enables a previously unavailable passage; other interactive objects remain outside this lesson. |
+| AGB-FR-001–004 | Workshop, validated reciprocal `Room.Connect`, inherited `TryMove` | Automated tests and manual initial-null, reciprocal traversal, before/after GO, and post-interaction Door travel scenarios passed. | IMPLEMENTED—VERIFIED | Connection creation is delegated to Room; existing movement and Door checks remain. |
+| AGB-FR-002; AGB-FR-005 | Guarded `ShowRoom(Player)` with Lever status | Automated tests and visible Storage and inherited dark Archive scenarios passed. | IMPLEMENTED—VERIFIED | Every local Lever appears only through visible-room formatting. |
+| AGB-FR-006; AGB-NFR-006 | Inherited central hazard and new interrupted INTERACT narration | Automated tests and dark-Archive, malformed-command, and Grue-precedence scenarios passed. | IMPLEMENTED—VERIFIED | INTERACT is unsafe in unlit darkness unless general established exceptions apply. |
+| AGB-RULE-001; AGB-RULE-003 | Lever placement guard, derived `IsActivated`, persistent Room links | Automated tests and manual local interaction, activation, repeated-interaction, and persistence scenarios passed. | IMPLEMENTED—VERIFIED | Workshop is not recreated; connected Room identities persist. |
+| AGB-RULE-004; AGB-NFR-002–003 | INTERACT syntax and unsupported-target feedback | Automated tests and manual missing-argument, unsupported-target, and normal-failure scenarios passed. | PARTIAL | The Lesson 7 interaction behavior is verified; additional capabilities of the completed game remain unfinished. |
+| AGB-NFR-005 | Existing source project, tests, and run instructions | `dotnet build` succeeded; `dotnet test` passed all 65 tests; manual application scenarios passed. | PARTIAL | Final-repository delivery is a course-end requirement. |
+
+**Lesson 7 verification summary:** All manual scenarios passed. The automated test suite passed 65/65 tests with no failures or skips, and the build succeeded.

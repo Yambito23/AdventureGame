@@ -1,3 +1,4 @@
+
 using System.Collections.Generic;
 
 namespace AdventureGame;
@@ -15,8 +16,10 @@ public class Room
 
     private readonly List<Item> _items = new List<Item>();
     private readonly Dictionary<string, Door> _doors = new Dictionary<string, Door>();
+    private readonly List<Lever> _levers = new List<Lever>();
 
     public IReadOnlyList<Item> Items => _items.AsReadOnly();
+    public IReadOnlyList<Lever> Levers => _levers.AsReadOnly();
 
     public Room? North { get; private set; }
     public Room? South { get; private set; }
@@ -64,6 +67,36 @@ public class Room
     public Item? FindItem(string itemName)
     {
         return _items.Find(item => string.Equals(item.Name, itemName, StringComparison.OrdinalIgnoreCase));
+    }
+
+    public void PlaceLever(Lever lever)
+    {
+        ArgumentNullException.ThrowIfNull(lever);
+
+        if (string.IsNullOrWhiteSpace(lever.Name))
+        {
+            throw new ArgumentException("A Lever must have a name.", nameof(lever));
+        }
+
+        if (FindLever(lever.Name) is not null)
+        {
+            throw new InvalidOperationException("This room already contains a Lever with that name.");
+        }
+
+        _levers.Add(lever);
+    }
+
+    public Lever? FindLever(string name)
+    {
+        foreach (Lever lever in _levers)
+        {
+            if (string.Equals(lever.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return lever;
+            }
+        }
+
+        return null;
     }
 
     public Room? GetNeighbor(string direction)
