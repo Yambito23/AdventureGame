@@ -289,3 +289,68 @@ Lesson 4 successfully implements interface-based command dispatch while preservi
 **Overall Lesson 4 Status: VERIFIED**
 
 The Lesson 4 implementation satisfies its current acceptance contract. Broader GDD requirements remain PARTIAL where additional features, such as Lamps, doors, and other defeat conditions, have not yet been implemented.
+
+## Lesson 5: Inheritance and Lamp
+
+### Manual Verification Results
+
+| Scenario | Prerequisites, inputs, and steps | Expected result and evidence | Actual result |
+| :--- | :--- | :--- | :--- |
+| Ordinary *Lamp* use | Fresh start: `GO EAST`, `USE LAMP`, `TAKE LAMP`, `USE LAMP`. | Uncarried use fails normally; taking succeeds; carried *Lamp* switches on. | PASSED |
+| Illuminated *Archive* | Fresh start: `GO EAST`, `TAKE LAMP`, `USE LAMP`, `GO NORTH`, `LOOK`. | *Archive* description and Brass Token appear; no *Grue* defeat. | PASSED |
+| Safe reactivation | Fresh start: `GO EAST`, `TAKE LAMP`, `USE LAMP`, `GO NORTH`, `USE LAMP`, `USE LAMP`, `LOOK`. | First USE turns light off and reports darkness; second safely restores light without redisplay; LOOK displays *Archive*. | PASSED |
+| Drop and recover active *Lamp* | Fresh start: `GO EAST`, `TAKE LAMP`, `USE LAMP`, `GO NORTH`, `DROP LAMP`, `LOOK`, `TAKE LAMP`. | DROP preserves illumination, LOOK reveals *Lamp* in *Archive*, and TAKE recovers it safely. | PASSED |
+| Unsupported use in lit room | Fresh start: `GO EAST`, `TAKE OLD COIN`, `USE OLD COIN`. | `You cannot use the Old Coin.`; the coin stays in inventory. | PASSED |
+| Well-formed unsafe USE: uncarried item | Fresh start: `GO EAST`, `GO NORTH`, `USE OLD COIN`. | *Grue* narration and defeat precede item lookup; no ordinary missing-item message. | PASSED |
+| Well-formed unsafe USE: nonexistent item | Fresh start: `GO EAST`, `GO NORTH`, `USE MICROPHONE`. | *Grue* defeat precedes the normal `You are not carrying MICROPHONE.` response. | PASSED |
+| Safe retreat after switching off the *Lamp* | Fresh start: `GO EAST`, `TAKE LAMP`, `USE LAMP`, `GO NORTH`, `USE LAMP`, `GO SOUTH`, `QUIT`. | *Lamp* switches off and *Archive* becomes dark; SOUTH returns to Gallery without a *Grue* attack; QUIT ends normally. | PASSED |
+| Safe retreat after dropping the *Lamp* | Fresh start: `GO EAST`, `TAKE LAMP`, `USE LAMP`, `GO NORTH`, `DROP LAMP`, `GO SOUTH`, `QUIT`. | DROP leaves *Archive* illuminated; SOUTH returns to Gallery without a *Grue* attack; QUIT ends normally. | PASSED |
+| Missing USE argument and safe retreat | Fresh start: `GO EAST`, `GO NORTH`, `USE`, `GO SOUTH`, `QUIT`. | USE syntax error is safe; SOUTH retreats; QUIT ends normally. | PASSED |
+| Earlier behavior regression | Fresh start: `GO NORTH`, `GO EAST`, `TAKE COPPER RING`, `INVENTORY`, `DROP COPPER RING`, `LOOK`. | Failed GO retains the current room, and the same Ring reference is transferred and displayed normally. | PASSED |
+
+### Object Identity and State Inspection
+
+- Inspected `Lamp.Toggle` with a breakpoint and verified the current Lamp instance, `player.Inventory`, and `IsOn` during successful USE.
+- Inspected `DropCommand.Execute` after `Player.TryDrop` returned. Verified that the same switched-on *Lamp* was present in *Archive*'s `Items` and `Program.HasLight(player)` remained true.
+- Verified that TAKE recovered the original Lamp reference.
+- Tested fatal TAKE in a separate unlit-*Archive* session without a carried *Lamp*. Verified that the Grue branch intercepted the action before `selected.Execute`.
+
+### GDD Traceability Matrix Update with Evidence
+
+| Requirement / Reference | Implementation / Artifact | Verification / Evidence | Status | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| AGB-FR-002, AGB-FR-005 | `HasLight`, `ShowRoom(Player)`, GO/LOOK display calls | Manual Archive inspection with carried and dropped active *Lamp*; automated tests. | VERIFIED | Both inventory and current-room *Lamps* contribute illumination. |
+| AGB-FR-006 | Inline reactivation exception and centralized Grue branch | Reactivation with LOOK, unsafe USE, malformed USE, and SOUTH retreat after switching off; automated tests. | VERIFIED | Light is checked before exceptional action handling. |
+| AGB-FR-007 | `Lamp.Toggle`, `Player.FindItem`, `UseCommand` | On/off behavior, dropped-*Lamp* illumination, and recovery scenarios; automated tests. | VERIFIED | *Lamp* must be carried to toggle, but not to emit light. |
+| AGB-FR-008–011; AGB-RULE-001–003 | Inherited transfer methods and one `Lamp` instance | TAKE/DROP scenarios and reference-identity inspection; automated tests. | VERIFIED | Transfers preserve *Lamp* identity and switch state. |
+| AGB-FR-012–013; AGB-RULE-004–005 | USE grammar and *Lamp*-specific operation | Unsupported USE, uncarried-target, and absent-target scenarios; automated tests. | PARTIAL | Potion and Weapon use effects remain outside this lesson. |
+| AGB-NFR-002–003, AGB-NFR-006 | USE feedback and `DescribeInterruptedAttempt` | Input validation, encounter narration, and action-precedence scenarios; automated and manual tests. | VERIFIED | Implemented command feedback and Grue interruption behavior passed verification. |
+| AGB-NFR-005 | Existing application and test solution | `dotnet build` and `dotnet test`. | VERIFIED | Build and automated test suite passed. |
+
+### Automated Verification Results
+
+| Verification Command | Result |
+| :--- | :--- |
+| `dotnet build` | PASSED |
+| `dotnet test` | PASSED — all automated tests succeeded |
+| Build Errors | 0 |
+| Test Failures | 0 |
+
+### Acceptance Summary
+
+Lesson 5 successfully implements and verifies inheritance-based Lamp behavior and dynamic illumination.
+
+- The project builds successfully.
+- All automated tests pass.
+- All manual scenarios pass.
+- A carried, switched-on *Lamp* illuminates the current room.
+- A switched-on *Lamp* dropped in a normally dark room continues to illuminate it.
+- The player can safely reactivate a carried *Lamp* in darkness.
+- Room descriptions and contents remain hidden until the player explicitly uses LOOK after reactivation.
+- Dropping and recovering a *Lamp* preserves its original object reference and switch state.
+- Unsafe USE attempts in darkness are intercepted by the Grue before normal command execution.
+- Existing movement, inventory, item transfer, and Grue behavior remain operational.
+
+**Overall Lesson 5 Status: VERIFIED**
+
+Requirements marked PARTIAL remain subject to implementation in future lessons.
