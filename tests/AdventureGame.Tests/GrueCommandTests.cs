@@ -180,9 +180,9 @@ public class GrueCommandTests
 	public void Door_UnlockAndRoundTrip_PreserveKeyAndDoorState()
 	{
 		string output = Play(
-										"GO EAST", "GO EAST", "OPEN IRON DOOR", "TAKE LAMP", "USE LAMP",
-										"GO NORTH", "TAKE IRON KEY", "GO SOUTH", "OPEN IRON DOOR",
-										"INVENTORY", "GO EAST", "GO WEST", "OPEN IRON DOOR", "QUIT");
+														"GO EAST", "GO EAST", "OPEN IRON DOOR", "TAKE LAMP", "USE LAMP",
+														"GO NORTH", "TAKE IRON KEY", "GO SOUTH", "OPEN IRON DOOR",
+														"INVENTORY", "GO EAST", "GO WEST", "OPEN IRON DOOR", "QUIT");
 
 		int blocked = output.IndexOf("The Iron Door is closed. You cannot pass.", StringComparison.Ordinal);
 		int locked = output.IndexOf("The Iron Door is locked. You need its key.", StringComparison.Ordinal);
@@ -226,10 +226,10 @@ public class GrueCommandTests
 	public void Lever_PassageAppearsOnlyAfterInteractionAndPersists()
 	{
 		string output = Play(
-						"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
-						"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "GO NORTH",
-						"INTERACT LEVER", "LOOK", "GO NORTH", "GO SOUTH", "INTERACT LEVER",
-						"GO WEST", "INVENTORY", "GO EAST", "LOOK", "QUIT");
+										"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+										"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "GO NORTH",
+										"INTERACT LEVER", "LOOK", "GO NORTH", "GO SOUTH", "INTERACT LEVER",
+										"GO WEST", "INVENTORY", "GO EAST", "LOOK", "QUIT");
 
 		int missing = output.IndexOf("There is no exit NORTH from Storage.", StringComparison.Ordinal);
 		int opened = output.IndexOf("You pull the Lever. A new passage opens to the NORTH.", StringComparison.Ordinal);
@@ -248,7 +248,7 @@ public class GrueCommandTests
 		int openDoor = output.IndexOf("  EAST door: Iron Door (open)", crossedDoor, StringComparison.Ordinal);
 		Assert.True(openDoor > crossedDoor);
 		int keyCarried = output.IndexOf(
-						"  - Iron Key: A cold iron key with a square bow.", crossedDoor, StringComparison.Ordinal);
+										"  - Iron Key: A cold iron key with a square bow.", crossedDoor, StringComparison.Ordinal);
 		Assert.True(keyCarried > openDoor);
 		int reenteredStorage = output.IndexOf("You move EAST to Storage.", keyCarried, StringComparison.Ordinal);
 		Assert.True(reenteredStorage > keyCarried);
@@ -284,9 +284,9 @@ public class GrueCommandTests
 	public void Goblin_TwoGuardedAttemptsWoundThenEndTheSession()
 	{
 		string output = Play(
-				"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
-				"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
-				"GO NORTH", "GO EAST", "GO EAST", "QUIT");
+						"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+						"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
+						"GO NORTH", "GO EAST", "GO EAST", "QUIT");
 
 		int entered = output.IndexOf("You move NORTH to Workshop.", StringComparison.Ordinal);
 		Assert.True(entered >= 0);
@@ -295,7 +295,7 @@ public class GrueCommandTests
 		int remained = output.IndexOf("You remain in Workshop.", first, StringComparison.Ordinal);
 		Assert.True(remained > first);
 		int fatal = output.IndexOf("The Goblin attacks again. You have been defeated.",
-				remained, StringComparison.Ordinal);
+						remained, StringComparison.Ordinal);
 		Assert.True(fatal > remained);
 		Assert.DoesNotContain("You remain in Workshop.", output.Substring(fatal));
 		Assert.DoesNotContain("You leave the dungeon.", output);
@@ -306,9 +306,9 @@ public class GrueCommandTests
 	public void Goblin_WoundThenSouthRetreatDoesNotDefeat()
 	{
 		string output = Play(
-				"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
-				"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
-				"GO NORTH", "LOOK", "INVENTORY", "GO EAST", "GO SOUTH", "QUIT");
+						"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+						"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
+						"GO NORTH", "LOOK", "INVENTORY", "GO EAST", "GO SOUTH", "QUIT");
 
 		Assert.Contains("  Creature: Goblin", output);
 		int entered = output.IndexOf("You move NORTH to Workshop.", StringComparison.Ordinal);
@@ -325,9 +325,9 @@ public class GrueCommandTests
 	public void Goblin_LookAndInventoryDoNotTriggerAnAttack()
 	{
 		string output = Play(
-				"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
-				"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
-				"GO NORTH", "LOOK", "INVENTORY", "GO SOUTH", "QUIT");
+						"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+						"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "INTERACT LEVER",
+						"GO NORTH", "LOOK", "INVENTORY", "GO SOUTH", "QUIT");
 
 		Assert.Contains("  Creature: Goblin", output);
 		Assert.Contains("You move SOUTH to Storage.", output);
@@ -340,10 +340,10 @@ public class GrueCommandTests
 	public void Items_PotionHealsAndWeaponDefeatOpensTheGuardedExit()
 	{
 		string output = Play(
-				"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
-				"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "TAKE WEAPON",
-				"INTERACT LEVER", "GO NORTH", "GO EAST", "TAKE POTION",
-				"USE POTION", "USE WEAPON ON GOBLIN", "GO EAST", "INVENTORY", "QUIT");
+						"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+						"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "TAKE WEAPON",
+						"INTERACT LEVER", "GO NORTH", "GO EAST", "TAKE POTION",
+						"USE POTION", "USE WEAPON ON GOBLIN", "GO EAST", "INVENTORY", "QUIT");
 
 		int wounded = output.IndexOf("You are Wounded.", StringComparison.Ordinal);
 		int healed = output.IndexOf("You drink the Potion and recover. You are Healthy.", StringComparison.Ordinal);
@@ -365,10 +365,10 @@ public class GrueCommandTests
 	public void Items_HealthyPotionAndUnavailableNamedTargetHaveNoEffect()
 	{
 		string output = Play(
-				"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
-				"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "TAKE WEAPON",
-				"USE WEAPON ON GOBLIN", "INTERACT LEVER", "GO NORTH", "TAKE POTION",
-				"USE POTION", "INVENTORY", "QUIT");
+						"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+						"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "TAKE WEAPON",
+						"USE WEAPON ON GOBLIN", "INTERACT LEVER", "GO NORTH", "TAKE POTION",
+						"USE POTION", "INVENTORY", "QUIT");
 
 		Assert.Contains("There is no matching Goblin here. Nothing happens.", output);
 		Assert.Contains("You are already Healthy. The Potion is not needed.", output);
@@ -408,5 +408,65 @@ public class GrueCommandTests
 		Assert.DoesNotContain("You are not carrying POTION.", output);
 		Assert.DoesNotContain("You drink the Potion", output);
 		Assert.DoesNotContain("You leave the dungeon.", output);
+	}
+
+	[Fact]
+	public void Treasure_LockedThenReleasedAndTakenEndsGameInVictory()
+	{
+		string output = Play(
+				"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+				"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "TAKE WEAPON",
+				"INTERACT LEVER", "GO NORTH", "GO EAST", "TAKE POTION",
+				"USE POTION", "USE WEAPON ON GOBLIN", "GO EAST", "OPEN TREASURE CHEST",
+				"TAKE TREASURE", "TAKE CHEST KEY", "OPEN TREASURE CHEST",
+				"LOOK", "TAKE TREASURE", "QUIT");
+
+		int locked = output.IndexOf("The Treasure Chest is locked. You need its key.", StringComparison.Ordinal);
+		int earlyTake = output.IndexOf("There is no TREASURE in Inner Hall.", StringComparison.Ordinal);
+		int released = output.IndexOf("The Treasure is now in Inner Hall.", StringComparison.Ordinal);
+		Assert.True(released >= 0);
+		int listed = output.IndexOf("  Items: Treasure", released, StringComparison.Ordinal);
+		int taken = output.IndexOf("You take the Treasure.", released, StringComparison.Ordinal);
+		int victory = output.IndexOf("You recovered the Treasure. Victory!", StringComparison.Ordinal);
+
+		Assert.True(locked >= 0);
+		Assert.True(earlyTake > locked);
+		Assert.True(released > earlyTake);
+		Assert.True(listed > released);
+		Assert.True(taken > listed);
+		Assert.True(victory > taken);
+		Assert.Equal(victory, output.LastIndexOf("You recovered the Treasure. Victory!", StringComparison.Ordinal));
+		Assert.DoesNotContain("You leave the dungeon.", output);
+		Assert.DoesNotContain("A Grue devours you.", output);
+	}
+
+	[Fact]
+	public void Treasure_OpeningWithoutTakeDoesNotWin()
+	{
+		string output = Play(
+				"GO EAST", "TAKE LAMP", "USE LAMP", "GO NORTH", "TAKE IRON KEY",
+				"GO SOUTH", "OPEN IRON DOOR", "GO EAST", "TAKE WEAPON",
+				"INTERACT LEVER", "GO NORTH", "USE WEAPON ON GOBLIN", "GO EAST",
+				"TAKE CHEST KEY", "OPEN TREASURE CHEST", "LOOK", "QUIT");
+
+		Assert.Contains("The Treasure is now in Inner Hall.", output);
+		Assert.Contains("  Items: Treasure", output);
+		Assert.DoesNotContain("You recovered the Treasure. Victory!", output);
+		Assert.Contains("You leave the dungeon.", output);
+	}
+
+	[Fact]
+	public void Open_UnsafeWellFormedAttemptInDarknessIsInterrupted()
+	{
+		string fatal = Play("GO EAST", "GO NORTH", "OPEN TREASURE CHEST", "QUIT");
+		Assert.Contains("A Grue devours you.", fatal);
+		Assert.DoesNotContain("There is no TREASURE CHEST to open", fatal);
+		Assert.DoesNotContain("You leave the dungeon.", fatal);
+
+		string malformed = Play("GO EAST", "GO NORTH", "OPEN", "GO SOUTH", "QUIT");
+		Assert.Contains("Use OPEN followed by an object name.", malformed);
+		Assert.Contains("You move SOUTH to Gallery.", malformed);
+		Assert.DoesNotContain("A Grue devours you.", malformed);
+		Assert.Contains("You leave the dungeon.", malformed);
 	}
 }
